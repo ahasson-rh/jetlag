@@ -51,6 +51,7 @@ Scale lab network table is available on the scale lab wiki.
 | Dell r7425       | eno3                  | eno1                           | eno3                       |
 | Dell r7525       | eno1                  | enp33np0                       | eno1                       |
 | Dell r750        | eno8303               | ens3f0                         | eno8303                    |
+| Dell r770        | eno17395np0           | eno17095np0                    | eno17395np0                |
 | Supermicro 6029p | eno1                  | enp95s0f0                      | eno1                       |
 
 Performance lab network table is available on the performance lab wiki.
@@ -113,6 +114,7 @@ edit the inventory file to set appropriate install paths for each machine.
 | Dell r7425                                           | /dev/disk/by-path/pci-0000:e2:00.0-scsi-0:2:0:0 |
 | Dell r7525                                           | /dev/disk/by-path/pci-0000:01:00.0-scsi-0:2:0:0 |
 | Dell r760                                            | /dev/disk/by-path/pci-0000:3f:00.0-scsi-0:0:1:0 |
+| Dell r770                                            | /dev/disk/by-path/pci-0000:41:00.0-nvme-1       |
 | SuperMicro 6029p                                     | /dev/disk/by-path/pci-0000:00:11.5-ata-5        |
 | Dell xe8640                                          | /dev/disk/by-path/pci-0000:01:00.0-nvme-1       |
 | Dell xe9680                                          | /dev/disk/by-path/pci-0000:01:00.0-nvme-1       |
@@ -390,6 +392,32 @@ CPU NODE SOCKET CORE L1d:L1i:L2:L3 ONLINE MAXMHZ    MINMHZ
 40  0    0      0    0:0:0:0       yes    3900.0000 800.0000
 41  1    1      1    1:1:1:1       yes    3900.0000 800.0000
 ```
+
+## Cluster Capabilities for MNO/VMNO
+
+By default, MNO and VMNO installs enable the full baseline set of OpenShift cluster capabilities (Insights, marketplace, etc.). Use `mno_capabilities_baseline_set` and `mno_capabilities_additional_enabled` to trim which capabilities get enabled at install time, mirroring the `capabilities` install-config override already used for the SNO DU profile.
+
+Example settings, e.g. to exclude the `Insights` capability entirely (useful for disconnected/air-gapped labs where it can never report and would otherwise show as permanently degraded):
+
+```yaml
+mno_capabilities_baseline_set: None
+mno_capabilities_additional_enabled:
+- baremetal
+- CloudCredential
+- Console
+- CSISnapshot
+- Ingress
+# - Insights # uncomment to re-enable Insights
+- marketplace
+- MachineAPI
+- NodeTuning
+- OperatorLifecycleManager
+- Storage
+```
+
+`baselineCapabilitySet` accepts the same values as install-config.yaml (`None`, `v4.11`..`v4.20`, `vCurrent`). Both vars are unset by default, so leaving them out of `all.yml` keeps the existing default behavior (no `capabilities` override sent to the Assisted Installer).
+
+Note this only applies at cluster install time — a capability already enabled on a running cluster cannot be disabled afterward; see [Red Hat's cluster capabilities documentation](https://docs.redhat.com/en/documentation/openshift_container_platform/latest/html/installation_overview/cluster-capabilities) for the list of known capabilities per OCP version.
 
 ## Post Deployment Tasks
 
